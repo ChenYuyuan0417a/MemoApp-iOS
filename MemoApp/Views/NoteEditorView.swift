@@ -24,7 +24,7 @@ struct NoteEditorView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         TextField("标题", text: titleBinding)
-                            .font(Font(uiFont: store.titleFont))
+                            .font(Font(store.titleFont))
                             .foregroundColor(.ink)
                             .padding(.horizontal, 28)
                             .padding(.top, 20)
