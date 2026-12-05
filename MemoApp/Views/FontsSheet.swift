@@ -113,7 +113,7 @@ struct FontsSheet: View {
                     .foregroundColor(.secondary)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14))
-                    .foregroundColor(.tertiary)
+                    .foregroundStyle(.tertiary)
             }
         }
     }
