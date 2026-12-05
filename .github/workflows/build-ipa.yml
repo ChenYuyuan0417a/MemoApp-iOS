@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build:
@@ -23,11 +24,17 @@ jobs:
           xcodegen --version
 
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          {
+            echo '== xcodegen =='
+            xcodegen generate
+            echo '== project list =='
+            xcodebuild -project MemoApp.xcodeproj -list || true
+          } > build.log 2>&1
 
       - name: Build unsigned iOS app
         run: |
-          set -e
+          set -o pipefail
           xcodebuild build \
             -project MemoApp.xcodeproj \
             -scheme MemoApp \
@@ -37,9 +44,11 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' \
-            SWIFT_COMPILATION_MODE=wholemodule
+            CODE_SIGN_ENTITLEMENTS='' \
+            SWIFT_COMPILATION_MODE=wholemodule 2>&1 | tee -a build.log
 
       - name: Assemble unsigned IPA
+        if: success()
         run: |
           set -e
           APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)"
@@ -52,6 +61,7 @@ jobs:
           ls -lh MemoApp-unsigned.ipa
 
       - name: Upload build artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MemoApp-unsigned-ipa
@@ -59,6 +69,7 @@ jobs:
           retention-days: 30
 
       - name: Publish IPA to Release
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -66,3 +77,17 @@ jobs:
           files: MemoApp-unsigned.ipa
           make_latest: true
           generate_release_notes: false
+
+      - name: Report failure to issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          ERR=$(grep -E -B3 -A8 "error:|BUILD FAILED|following build commands failed|Scheme .* not found|Code Sign|Provisioning|CodeSign" build.log | tail -n 150)
+          BODY=$(jq -n --arg err "$ERR" '{title: "Build failure report", body: ("xcodebuild 失败摘录：\n```\n" + $err + "\n```\n完整日志见本仓库 Actions 运行记录。")}')
+          curl -s -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -d "$BODY" \
+            "https://api.github.com/repos/${{ github.repository }}/issues"
