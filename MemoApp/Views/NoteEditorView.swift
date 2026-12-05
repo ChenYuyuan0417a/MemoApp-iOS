@@ -14,6 +14,12 @@ struct NoteEditorView: View {
 
     private var note: Note? { store.note(id: noteID) }
 
+    private var columnWidth: CGFloat {
+        let screen = UIScreen.main.bounds.width - 56
+        let em = store.settings.lineWidthEm * store.fontSize
+        return min(screen, em)
+    }
+
     var body: some View {
         ZStack {
             Color.paper.ignoresSafeArea()
@@ -22,22 +28,23 @@ struct NoteEditorView: View {
                 topBar
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TextField("标题", text: titleBinding)
-                            .font(Font(store.titleFont))
-                            .foregroundColor(.ink)
-                            .padding(.horizontal, 28)
-                            .padding(.top, 20)
-                            .padding(.bottom, 12)
-
+                    HStack {
+                        Spacer()
                         EditorTextView(
                             text: bodyBinding,
-                            font: store.editorFont,
+                            bodyFont: store.editorFont,
+                            titleFont: store.titleFont,
+                            fontSize: store.fontSize,
+                            lineHeight: store.settings.lineHeight,
+                            paragraphSpacingEm: store.settings.paragraphSpacingEm,
+                            indentEm: store.settings.paragraphIndentEm,
                             onEditingChanged: {}
                         )
                         .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 28)
+                        Spacer()
                     }
+                    .frame(maxWidth: columnWidth)
+                    .padding(.horizontal, 28)
                 }
             }
 
@@ -85,13 +92,6 @@ struct NoteEditorView: View {
                     .foregroundColor(.gray)
             }
             Spacer()
-            Button {
-                showInfo = true
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.title2)
-                    .foregroundColor(.gray)
-            }
             Button {
                 showMenu.toggle()
             } label: {
@@ -202,23 +202,18 @@ struct NoteEditorView: View {
         UIPasteboard.general.string = "memoapp://note/\(noteID.uuidString)"
     }
 
-    private var titleBinding: Binding<String> {
-        Binding(get: { note?.title ?? "" }, set: { store.setTitle(noteID, $0) })
-    }
-
     private var bodyBinding: Binding<String> {
         Binding(get: { note?.body ?? "" }, set: { store.setBody(noteID, $0) })
     }
 
-    private var shareText: String {
-        guard let note else { return "" }
-        return note.title + "\n\n" + note.body
-    }
+    private var shareText: String { note?.body ?? "" }
 
     private var markdownText: String {
-        guard let note else { return "" }
-        let heading = note.title.isEmpty ? "" : "# \(note.title)\n\n"
-        return heading + note.body
+        let body = note?.body ?? ""
+        let lines = body.components(separatedBy: .newlines)
+        guard let first = lines.first, !first.isEmpty else { return body }
+        let rest = lines.dropFirst().joined(separator: "\n")
+        return "# \(first)\n\n\(rest)"
     }
 
     private var exportItems: [Any] {
@@ -237,8 +232,7 @@ private struct InfoSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                LabeledContent("字数", value: "\(note?.body.count ?? 0)")
-                LabeledContent("标题字数", value: "\(note?.title.count ?? 0)")
+                LabeledContent("正文字数", value: "\(note?.body.count ?? 0)")
                 LabeledContent("创建时间", value: note?.createdAt.formatted() ?? "")
                 LabeledContent("更新时间", value: note?.updatedAt.formatted() ?? "")
             }
