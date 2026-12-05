@@ -62,6 +62,10 @@ final class Store: ObservableObject {
         FontManager.shared.font(size: CGFloat(settings.fontSize), postScriptName: settings.fontPostScriptName)
     }
 
+    var titleFont: UIFont {
+        FontManager.shared.font(size: 28, postScriptName: settings.fontPostScriptName)
+    }
+
     // MARK: - Settings & Fonts
 
     func changeFontSize(delta: Double) {

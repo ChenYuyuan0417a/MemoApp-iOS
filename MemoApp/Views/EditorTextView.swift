@@ -7,35 +7,52 @@ struct EditorTextView: UIViewRepresentable {
     var font: UIFont
     var onEditingChanged: () -> Void
 
+    private static let bodyColor = UIColor(red: 0.18, green: 0.18, blue: 0.18, alpha: 1)
+
     func makeUIView(context: Context) -> UITextView {
         let tv = UITextView()
         tv.delegate = context.coordinator
-        tv.font = font
-        tv.textAlignment = .justified
         tv.backgroundColor = .clear
-        tv.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 16, right: 4)
+        tv.isScrollEnabled = false
+        tv.textContainerInset = UIEdgeInsets(top: 4, left: 0, bottom: 16, right: 0)
         tv.textContainer.lineFragmentPadding = 0
         tv.autocapitalizationType = .sentences
+        tv.textColor = Self.bodyColor
         tv.typingAttributes = Self.attributes(font: font)
         return tv
     }
 
     func updateUIView(_ uiView: UITextView, context: Context) {
+        let selected = uiView.selectedRange
+        let attrs = Self.attributes(font: font)
+
         if uiView.attributedText?.string != text {
-            uiView.attributedText = NSAttributedString(string: text, attributes: Self.attributes(font: font))
+            uiView.attributedText = NSAttributedString(string: text, attributes: attrs)
+        } else {
+            let updated = NSMutableAttributedString(attributedString: uiView.attributedText ?? NSAttributedString())
+            if updated.length > 0 {
+                updated.addAttributes(attrs, range: NSRange(location: 0, length: updated.length))
+            }
+            uiView.attributedText = updated
         }
-        if uiView.font != font {
-            uiView.font = font
-            uiView.typingAttributes = Self.attributes(font: font)
-        }
+
+        uiView.textColor = Self.bodyColor
+        uiView.typingAttributes = attrs
+        uiView.selectedRange = selected
     }
 
     private static func attributes(font: UIFont) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
         paragraph.firstLineHeadIndent = font.pointSize * 2
-        paragraph.lineSpacing = 10
-        paragraph.paragraphSpacing = 14
-        return [.font: font, .paragraphStyle: paragraph]
+        paragraph.lineHeightMultiple = 1.75
+        paragraph.lineSpacing = 0
+        paragraph.paragraphSpacing = 18
+        paragraph.alignment = .justified
+        return [
+            .font: font,
+            .paragraphStyle: paragraph,
+            .foregroundColor: bodyColor
+        ]
     }
 
     func makeCoordinator() -> Coordinator {
