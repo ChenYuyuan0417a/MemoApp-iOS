@@ -74,7 +74,7 @@ final class FontManager {
 
     private func fontInfo(of url: URL) -> InstalledFont? {
         guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as NSArray?,
-              let first = descriptors.firstObject as CTFontDescriptor? else { return nil }
+              let first = descriptors.firstObject as? CTFontDescriptor else { return nil }
         let ps = CTFontDescriptorCopyAttribute(first, kCTFontNameAttribute) as? String
         let family = CTFontDescriptorCopyAttribute(first, kCTFontFamilyNameAttribute) as? String
         guard let postScriptName = ps else { return nil }
