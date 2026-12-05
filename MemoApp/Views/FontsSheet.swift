@@ -158,14 +158,15 @@ private struct MetricRow: View {
     }
 
     private func stepperButton(_ dir: Int) -> some View {
-        Button {
-            let next = min(range.upperBound, max(range.lowerBound, value + step * Double(dir)))
-            onSet(next)
-        } label: {
-            Image(systemName: dir > 0 ? "plus" : "minus")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundColor(.primary)
-        }
+        Image(systemName: dir > 0 ? "plus" : "minus")
+            .font(.system(size: 14, weight: .medium))
+            .foregroundColor(.primary)
+            .padding(10)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                let next = min(range.upperBound, max(range.lowerBound, value + step * Double(dir)))
+                onSet(next)
+            }
     }
 
     private static func fmt(_ v: Double) -> String {

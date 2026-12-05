@@ -93,6 +93,13 @@ struct NoteEditorView: View {
             }
             Spacer()
             Button {
+                showInfo = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.title2)
+                    .foregroundColor(.gray)
+            }
+            Button {
                 showMenu.toggle()
             } label: {
                 Image(systemName: "ellipsis")
