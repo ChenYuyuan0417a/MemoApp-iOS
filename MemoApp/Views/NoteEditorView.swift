@@ -33,7 +33,7 @@ struct NoteEditorView: View {
                         Spacer()
                         Text("两端对齐")
                             .font(.caption)
-                            .foregroundColor(.tertiary)
+                            .foregroundStyle(.tertiary)
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)

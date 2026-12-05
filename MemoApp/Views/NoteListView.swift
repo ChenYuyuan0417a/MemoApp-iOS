@@ -69,7 +69,7 @@ private struct NoteRow: View {
             }
             Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
                 .font(.caption)
-                .foregroundColor(.tertiary)
+                .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 4)
     }
