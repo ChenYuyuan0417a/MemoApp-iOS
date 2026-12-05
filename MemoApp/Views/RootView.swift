@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject var store: Store
+    @State private var path: [UUID] = []
 
     private var errorBinding: Binding<Bool> {
         Binding(
@@ -11,8 +12,8 @@ struct RootView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            NoteListView()
+        NavigationStack(path: $path) {
+            NoteListView(path: $path)
         }
         .alert("提示", isPresented: errorBinding) {
             Button("好", role: .cancel) {}

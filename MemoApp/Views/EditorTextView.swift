@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 两端对齐的正文输入框；第一段作为标题样式，其余段落正文样式。
+/// 两端对齐的正文输入框；所有段落使用同一正文字体与字号。
 struct EditorTextView: UIViewRepresentable {
     @Binding var text: String
     var bodyFont: UIFont
@@ -19,11 +19,13 @@ struct EditorTextView: UIViewRepresentable {
         tv.delegate = context.coordinator
         tv.backgroundColor = .clear
         tv.isScrollEnabled = false
+        tv.showsVerticalScrollIndicator = false
+        tv.showsHorizontalScrollIndicator = false
         tv.textContainerInset = UIEdgeInsets(top: 4, left: 0, bottom: 16, right: 0)
         tv.textContainer.lineFragmentPadding = 0
         tv.autocapitalizationType = .sentences
         tv.textColor = Self.bodyColor
-        tv.typingAttributes = Self.typingAttributes(bodyFont: bodyFont, fontSize: fontSize, spacingEm: paragraphSpacingEm, indentEm: indentEm)
+        tv.typingAttributes = Self.typingAttributes(bodyFont: bodyFont, fontSize: fontSize, indentEm: indentEm)
         return tv
     }
 
@@ -32,14 +34,13 @@ struct EditorTextView: UIViewRepresentable {
         uiView.attributedText = Self.makeAttributed(
             text: text,
             bodyFont: bodyFont,
-            titleFont: titleFont,
             fontSize: fontSize,
             lineHeight: lineHeight,
             spacingEm: paragraphSpacingEm,
             indentEm: indentEm
         )
         uiView.textColor = Self.bodyColor
-        uiView.typingAttributes = Self.typingAttributes(bodyFont: bodyFont, fontSize: fontSize, spacingEm: paragraphSpacingEm, indentEm: indentEm)
+        uiView.typingAttributes = Self.typingAttributes(bodyFont: bodyFont, fontSize: fontSize, indentEm: indentEm)
         uiView.selectedRange = selected
     }
 
@@ -55,12 +56,11 @@ struct EditorTextView: UIViewRepresentable {
         return paras
     }
 
-    private static func makeAttributed(text: String, bodyFont: UIFont, titleFont: UIFont, fontSize: CGFloat, lineHeight: Double, spacingEm: Double, indentEm: Double) -> NSAttributedString {
+    private static func makeAttributed(text: String, bodyFont: UIFont, fontSize: CGFloat, lineHeight: Double, spacingEm: Double, indentEm: Double) -> NSAttributedString {
         let paras = split(text)
         let result = NSMutableAttributedString()
 
         for (i, raw) in paras.enumerated() {
-            let font = i == 0 ? titleFont : bodyFont
             let paragraph = NSMutableParagraphStyle()
             paragraph.lineHeightMultiple = lineHeight
             paragraph.paragraphSpacing = fontSize * spacingEm
@@ -69,7 +69,7 @@ struct EditorTextView: UIViewRepresentable {
             paragraph.lineSpacing = 0
 
             let attrs: [NSAttributedString.Key: Any] = [
-                .font: font,
+                .font: bodyFont,
                 .paragraphStyle: paragraph,
                 .foregroundColor: bodyColor
             ]
@@ -82,10 +82,10 @@ struct EditorTextView: UIViewRepresentable {
         return result
     }
 
-    private static func typingAttributes(bodyFont: UIFont, fontSize: CGFloat, spacingEm: Double, indentEm: Double) -> [NSAttributedString.Key: Any] {
+    private static func typingAttributes(bodyFont: UIFont, fontSize: CGFloat, indentEm: Double) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.5
-        paragraph.paragraphSpacing = fontSize * spacingEm
+        paragraph.lineHeightMultiple = 1.0
+        paragraph.paragraphSpacing = 0
         paragraph.alignment = .justified
         paragraph.firstLineHeadIndent = fontSize * indentEm
         return [.font: bodyFont, .paragraphStyle: paragraph, .foregroundColor: bodyColor]

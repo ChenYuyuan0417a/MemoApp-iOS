@@ -2,7 +2,10 @@ import SwiftUI
 
 struct NoteListView: View {
     @EnvironmentObject var store: Store
+    @Binding var path: [UUID]
     @State private var keyword = ""
+    @State private var showSearch = false
+    @State private var showFormat = false
 
     private var filtered: [Note] {
         guard !keyword.trimmingCharacters(in: .whitespaces).isEmpty else { return store.notes }
@@ -13,46 +16,106 @@ struct NoteListView: View {
     }
 
     var body: some View {
-        List {
-            ForEach(filtered) { note in
-                NavigationLink(value: note.id) {
-                    NoteRow(note: note)
+        VStack(spacing: 0) {
+            topBar
+
+            if showSearch {
+                TextField("搜索笔记", text: $keyword)
+                    .padding(10)
+                    .background(Color(UIColor.secondarySystemBackground))
+                    .cornerRadius(12)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 10)
+            }
+
+            List {
+                ForEach(filtered) { note in
+                    NavigationLink(value: note.id) {
+                        NoteRow(note: note)
+                    }
+                    .listRowSeparator(.visible)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                }
+                .onDelete { offsets in
+                    offsets.forEach { store.deleteNote(filtered[$0].id) }
                 }
             }
-            .onDelete { offsets in
-                offsets.forEach { store.deleteNote(filtered[$0].id) }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Color.paper)
+            .navigationDestination(for: UUID.self) { id in
+                NoteEditorView(noteID: id)
             }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(Color.paper)
-        .searchable(text: $keyword, prompt: "搜索笔记")
-        .navigationTitle("墨记")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            .overlay(alignment: .bottomTrailing) {
                 Button {
-                    store.addNote()
+                    let note = store.addNote()
+                    path.append(note.id)
                 } label: {
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: "pencil")
+                        .font(.title2)
+                        .foregroundColor(.white)
+                        .frame(width: 56, height: 56)
+                        .background(Color.red)
+                        .clipShape(Circle())
+                        .shadow(color: Color.black.opacity(0.2), radius: 10, x: 0, y: 4)
                 }
-                .accessibilityLabel("新建笔记")
+                .padding(24)
+            }
+            .overlay {
+                if store.notes.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "note.text")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary)
+                        Text("还没有笔记\n点击右下角新建一篇")
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                }
             }
         }
-        .navigationDestination(for: UUID.self) { id in
-            NoteEditorView(noteID: id)
+        .navigationBarHidden(true)
+        .sheet(isPresented: $showFormat) {
+            FontsSheet().environmentObject(store)
         }
-        .overlay {
-            if store.notes.isEmpty {
-                VStack(spacing: 12) {
-                    Image(systemName: "note.text")
-                        .font(.largeTitle)
-                        .foregroundColor(.secondary)
-                    Text("还没有笔记\n点击右上角新建一篇")
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button {
+                showFormat = true
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.title2)
+                    .foregroundColor(.gray)
+            }
+
+            Spacer()
+
+            Button {
+            } label: {
+                HStack(spacing: 4) {
+                    Text("笔记")
+                        .font(.title3)
+                        .foregroundColor(.primary)
+                    Image(systemName: "chevron.down")
+                        .font(.caption)
+                        .foregroundColor(.gray)
                 }
             }
+
+            Spacer()
+
+            Button {
+                showSearch.toggle()
+            } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.title2)
+                    .foregroundColor(.gray)
+            }
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
     }
 }
 
