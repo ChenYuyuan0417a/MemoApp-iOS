@@ -1,10 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// 两端对齐的正文输入框（基于 UITextView，NSTextAlignment.justified）
+/// 两端对齐的正文输入框；第一段作为标题样式，其余段落正文样式。
 struct EditorTextView: UIViewRepresentable {
     @Binding var text: String
-    var font: UIFont
+    var bodyFont: UIFont
+    var titleFont: UIFont
+    var fontSize: CGFloat
+    var lineHeight: Double
+    var paragraphSpacingEm: Double
+    var indentEm: Double
     var onEditingChanged: () -> Void
 
     private static let bodyColor = UIColor(red: 0.18, green: 0.18, blue: 0.18, alpha: 1)
@@ -18,26 +23,23 @@ struct EditorTextView: UIViewRepresentable {
         tv.textContainer.lineFragmentPadding = 0
         tv.autocapitalizationType = .sentences
         tv.textColor = Self.bodyColor
-        tv.typingAttributes = Self.attributes(font: font)
+        tv.typingAttributes = Self.typingAttributes(bodyFont: bodyFont, fontSize: fontSize, spacingEm: paragraphSpacingEm, indentEm: indentEm)
         return tv
     }
 
     func updateUIView(_ uiView: UITextView, context: Context) {
         let selected = uiView.selectedRange
-        let attrs = Self.attributes(font: font)
-
-        if uiView.attributedText?.string != text {
-            uiView.attributedText = NSAttributedString(string: text, attributes: attrs)
-        } else {
-            let updated = NSMutableAttributedString(attributedString: uiView.attributedText ?? NSAttributedString())
-            if updated.length > 0 {
-                updated.addAttributes(attrs, range: NSRange(location: 0, length: updated.length))
-            }
-            uiView.attributedText = updated
-        }
-
+        uiView.attributedText = Self.makeAttributed(
+            text: text,
+            bodyFont: bodyFont,
+            titleFont: titleFont,
+            fontSize: fontSize,
+            lineHeight: lineHeight,
+            spacingEm: paragraphSpacingEm,
+            indentEm: indentEm
+        )
         uiView.textColor = Self.bodyColor
-        uiView.typingAttributes = attrs
+        uiView.typingAttributes = Self.typingAttributes(bodyFont: bodyFont, fontSize: fontSize, spacingEm: paragraphSpacingEm, indentEm: indentEm)
         uiView.selectedRange = selected
     }
 
@@ -47,18 +49,46 @@ struct EditorTextView: UIViewRepresentable {
         return CGSize(width: width, height: max(fit.height, 44))
     }
 
-    private static func attributes(font: UIFont) -> [NSAttributedString.Key: Any] {
+    private static func split(_ text: String) -> [String] {
+        var paras = text.components(separatedBy: "\n\n")
+        if paras.count == 1 { paras = text.components(separatedBy: "\n") }
+        return paras
+    }
+
+    private static func makeAttributed(text: String, bodyFont: UIFont, titleFont: UIFont, fontSize: CGFloat, lineHeight: Double, spacingEm: Double, indentEm: Double) -> NSAttributedString {
+        let paras = split(text)
+        let result = NSMutableAttributedString()
+
+        for (i, raw) in paras.enumerated() {
+            let font = i == 0 ? titleFont : bodyFont
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineHeightMultiple = lineHeight
+            paragraph.paragraphSpacing = fontSize * spacingEm
+            paragraph.alignment = i == 0 ? .left : .justified
+            paragraph.firstLineHeadIndent = i == 0 ? 0 : fontSize * indentEm
+            paragraph.lineSpacing = 0
+
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .paragraphStyle: paragraph,
+                .foregroundColor: bodyColor
+            ]
+            let paraAttr = NSAttributedString(string: raw, attributes: attrs)
+            result.append(paraAttr)
+            if i < paras.count - 1 {
+                result.append(NSAttributedString(string: "\n", attributes: attrs))
+            }
+        }
+        return result
+    }
+
+    private static func typingAttributes(bodyFont: UIFont, fontSize: CGFloat, spacingEm: Double, indentEm: Double) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
-        paragraph.firstLineHeadIndent = font.pointSize * 2
-        paragraph.lineHeightMultiple = 1.75
-        paragraph.lineSpacing = 0
-        paragraph.paragraphSpacing = 18
+        paragraph.lineHeightMultiple = 1.5
+        paragraph.paragraphSpacing = fontSize * spacingEm
         paragraph.alignment = .justified
-        return [
-            .font: font,
-            .paragraphStyle: paragraph,
-            .foregroundColor: bodyColor
-        ]
+        paragraph.firstLineHeadIndent = fontSize * indentEm
+        return [.font: bodyFont, .paragraphStyle: paragraph, .foregroundColor: bodyColor]
     }
 
     func makeCoordinator() -> Coordinator {

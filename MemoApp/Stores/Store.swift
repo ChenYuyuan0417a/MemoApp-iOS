@@ -50,6 +50,7 @@ final class Store: ObservableObject {
     func setBody(_ id: UUID, _ body: String) {
         guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
         notes[i].body = body
+        notes[i].title = Self.derivedTitle(from: body)
         notes[i].updatedAt = Date()
         persistLater()
     }
@@ -58,30 +59,42 @@ final class Store: ObservableObject {
         notes.first { $0.id == id }
     }
 
+    // MARK: - Fonts & Metrics
+
+    var fontSize: CGFloat { CGFloat(settings.fontSize) }
+
     var editorFont: UIFont {
-        FontManager.shared.font(size: CGFloat(settings.fontSize), postScriptName: settings.fontPostScriptName)
+        FontManager.shared.font(size: fontSize, postScriptName: settings.fontPostScriptName)
     }
 
     var titleFont: UIFont {
-        FontManager.shared.font(size: 28, postScriptName: settings.fontPostScriptName)
+        FontManager.shared.font(size: 28, postScriptName: settings.titleFontPostScriptName ?? settings.fontPostScriptName)
     }
 
-    // MARK: - Settings & Fonts
-
-    func changeFontSize(delta: Double) {
-        settings.fontSize = min(34, max(12, settings.fontSize + delta))
-        saveSettings()
+    var codeFont: UIFont {
+        FontManager.shared.font(size: fontSize, postScriptName: settings.codeFontPostScriptName ?? settings.fontPostScriptName)
     }
+
+    func selectBodyFont(_ ps: String?) { settings.fontPostScriptName = ps; saveSettings() }
+    func selectTitleFont(_ ps: String?) { settings.titleFontPostScriptName = ps; saveSettings() }
+    func selectCodeFont(_ ps: String?) { settings.codeFontPostScriptName = ps; saveSettings() }
 
     func setFontSize(_ size: Double) {
         settings.fontSize = min(34, max(12, size))
         saveSettings()
     }
 
-    func selectFont(_ postScriptName: String?) {
-        settings.fontPostScriptName = postScriptName
+    func setLineHeight(_ value: Double) { settings.lineHeight = min(2.5, max(1.0, value)); saveSettings() }
+    func setLineWidthEm(_ value: Double) { settings.lineWidthEm = min(80, max(20, value)); saveSettings() }
+    func setParagraphSpacingEm(_ value: Double) { settings.paragraphSpacingEm = min(2, max(0, value)); saveSettings() }
+    func setParagraphIndentEm(_ value: Double) { settings.paragraphIndentEm = min(5, max(0, value)); saveSettings() }
+
+    func resetSettings() {
+        settings = .default
         saveSettings()
     }
+
+    // MARK: - Fonts storage
 
     func importFont(from url: URL) {
         do {
@@ -95,9 +108,9 @@ final class Store: ObservableObject {
     func removeFont(_ font: FontManager.InstalledFont) {
         FontManager.shared.removeFont(font)
         installedFonts = FontManager.shared.installed
-        if settings.fontPostScriptName == font.postScriptName {
-            settings.fontPostScriptName = nil
-        }
+        if settings.fontPostScriptName == font.postScriptName { settings.fontPostScriptName = nil }
+        if settings.titleFontPostScriptName == font.postScriptName { settings.titleFontPostScriptName = nil }
+        if settings.codeFontPostScriptName == font.postScriptName { settings.codeFontPostScriptName = nil }
         saveSettings()
     }
 
@@ -117,6 +130,12 @@ final class Store: ObservableObject {
 
     private func saveSettings() {
         Self.write(settings, settingsURL)
+    }
+
+    private static func derivedTitle(from body: String) -> String {
+        let first = body.components(separatedBy: .newlines).first?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return String(first.prefix(30))
     }
 
     private static func load<T: Codable>(_ url: URL, default fallback: T) -> T {
