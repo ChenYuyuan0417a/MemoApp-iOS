@@ -1,0 +1,123 @@
+import Foundation
+import UIKit
+import Combine
+
+final class Store: ObservableObject {
+    @Published var notes: [Note]
+    @Published var settings: Settings
+    @Published var installedFonts: [FontManager.InstalledFont]
+    @Published var errorMessage: String?
+
+    private let fm = FileManager.default
+    private let docs: URL
+    private let notesURL: URL
+    private let settingsURL: URL
+    private var saveWorkItem: DispatchWorkItem?
+
+    init() {
+        docs = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        notesURL = docs.appendingPathComponent("notes.json")
+        settingsURL = docs.appendingPathComponent("settings.json")
+
+        notes = Self.load(notesURL, default: [])
+        settings = Self.load(settingsURL, default: .default)
+        installedFonts = FontManager.shared.installed
+        notes.sort { $0.updatedAt > $1.updatedAt }
+    }
+
+    // MARK: - Notes
+
+    @discardableResult
+    func addNote() -> Note {
+        let note = Note.new()
+        notes.insert(note, at: 0)
+        saveNotes()
+        return note
+    }
+
+    func deleteNote(_ id: UUID) {
+        notes.removeAll { $0.id == id }
+        saveNotes()
+    }
+
+    func setTitle(_ id: UUID, _ title: String) {
+        guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[i].title = title
+        notes[i].updatedAt = Date()
+        persistLater()
+    }
+
+    func setBody(_ id: UUID, _ body: String) {
+        guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[i].body = body
+        notes[i].updatedAt = Date()
+        persistLater()
+    }
+
+    func note(id: UUID) -> Note? {
+        notes.first { $0.id == id }
+    }
+
+    var editorFont: UIFont {
+        FontManager.shared.font(size: CGFloat(settings.fontSize), postScriptName: settings.fontPostScriptName)
+    }
+
+    // MARK: - Settings & Fonts
+
+    func changeFontSize(delta: Double) {
+        settings.fontSize = min(34, max(12, settings.fontSize + delta))
+        saveSettings()
+    }
+
+    func selectFont(_ postScriptName: String?) {
+        settings.fontPostScriptName = postScriptName
+        saveSettings()
+    }
+
+    func importFont(from url: URL) {
+        do {
+            _ = try FontManager.shared.importFont(from: url)
+            installedFonts = FontManager.shared.installed
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func removeFont(_ font: FontManager.InstalledFont) {
+        FontManager.shared.removeFont(font)
+        installedFonts = FontManager.shared.installed
+        if settings.fontPostScriptName == font.postScriptName {
+            settings.fontPostScriptName = nil
+        }
+        saveSettings()
+    }
+
+    // MARK: - Persistence
+
+    private func persistLater() {
+        saveWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.saveNotes() }
+        saveWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    private func saveNotes() {
+        notes.sort { $0.updatedAt > $1.updatedAt }
+        Self.write(notes, notesURL)
+    }
+
+    private func saveSettings() {
+        Self.write(settings, settingsURL)
+    }
+
+    private static func load<T: Codable>(_ url: URL, default fallback: T) -> T {
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONDecoder().decode(T.self, from: data) else { return fallback }
+        return obj
+    }
+
+    private static func write<T: Encodable>(_ value: T, _ url: URL) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        try? data.write(to: url)
+    }
+}
