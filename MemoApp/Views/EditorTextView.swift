@@ -41,6 +41,12 @@ struct EditorTextView: UIViewRepresentable {
         uiView.selectedRange = selected
     }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        let width = proposal.width ?? UIScreen.main.bounds.width
+        let fit = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: max(fit.height, 44))
+    }
+
     private static func attributes(font: UIFont) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
         paragraph.firstLineHeadIndent = font.pointSize * 2

@@ -35,6 +35,7 @@ struct NoteEditorView: View {
                             font: store.editorFont,
                             onEditingChanged: {}
                         )
+                        .frame(maxWidth: .infinity)
                         .padding(.horizontal, 28)
                     }
                 }
