@@ -69,6 +69,11 @@ final class Store: ObservableObject {
         saveSettings()
     }
 
+    func setFontSize(_ size: Double) {
+        settings.fontSize = min(34, max(12, size))
+        saveSettings()
+    }
+
     func selectFont(_ postScriptName: String?) {
         settings.fontPostScriptName = postScriptName
         saveSettings()

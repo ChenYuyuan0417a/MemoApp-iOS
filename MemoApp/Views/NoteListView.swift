@@ -23,6 +23,9 @@ struct NoteListView: View {
                 offsets.forEach { store.deleteNote(filtered[$0].id) }
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.paper)
         .searchable(text: $keyword, prompt: "搜索笔记")
         .navigationTitle("墨记")
         .toolbar {
@@ -57,9 +60,10 @@ private struct NoteRow: View {
     let note: Note
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             Text(note.title.isEmpty ? "无标题" : note.title)
                 .font(.headline)
+                .foregroundColor(.ink)
                 .lineLimit(1)
             if !note.body.isEmpty {
                 Text(note.body)
@@ -71,6 +75,6 @@ private struct NoteRow: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 }

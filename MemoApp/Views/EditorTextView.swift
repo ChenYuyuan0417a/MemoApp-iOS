@@ -16,18 +16,26 @@ struct EditorTextView: UIViewRepresentable {
         tv.textContainerInset = UIEdgeInsets(top: 8, left: 4, bottom: 16, right: 4)
         tv.textContainer.lineFragmentPadding = 0
         tv.autocapitalizationType = .sentences
-        tv.typingAttributes = [.font: font]
+        tv.typingAttributes = Self.attributes(font: font)
         return tv
     }
 
     func updateUIView(_ uiView: UITextView, context: Context) {
-        if uiView.text != text {
-            uiView.text = text
+        if uiView.attributedText?.string != text {
+            uiView.attributedText = NSAttributedString(string: text, attributes: Self.attributes(font: font))
         }
         if uiView.font != font {
             uiView.font = font
-            uiView.typingAttributes = [.font: font]
+            uiView.typingAttributes = Self.attributes(font: font)
         }
+    }
+
+    private static func attributes(font: UIFont) -> [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.firstLineHeadIndent = font.pointSize * 2
+        paragraph.lineSpacing = 10
+        paragraph.paragraphSpacing = 14
+        return [.font: font, .paragraphStyle: paragraph]
     }
 
     func makeCoordinator() -> Coordinator {
